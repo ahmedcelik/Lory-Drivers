@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" fill="none">
+  <defs>
+    <linearGradient id="feather-cyan" x1="34" y1="88" x2="62" y2="30" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#00E5FF"/>
+      <stop offset="100%" stop-color="#38BDF8"/>
+    </linearGradient>
+    <linearGradient id="feather-gold" x1="52" y1="90" x2="80" y2="28" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFD400"/>
+      <stop offset="100%" stop-color="#FF8A00"/>
+    </linearGradient>
+    <linearGradient id="feather-magenta" x1="68" y1="92" x2="98" y2="42" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FF2AD4"/>
+      <stop offset="100%" stop-color="#A855F7"/>
+    </linearGradient>
+  </defs>
+  <!-- Outer minimalist keycap silhouette (Light theme) -->
+  <rect x="12" y="12" width="104" height="104" rx="26" stroke="#111318" stroke-width="5.5"/>
+  <rect x="22" y="20" width="84" height="80" rx="18" stroke="#111318" stroke-opacity="0.14" stroke-width="2.5"/>
+  <!-- Three fanned minimalist RGB parrot feathers -->
+  <!-- Left feather (Cyan) -->
+  <path d="M52 88 C36 74 34 48 48 32 C56 44 58 64 52 88 Z"
+        fill="url(#feather-cyan)" fill-opacity="0.22" stroke="url(#feather-cyan)" stroke-width="4.5" stroke-linejoin="round"/>
+  <!-- Center feather (Gold) -->
+  <path d="M62 88 C54 68 58 42 74 28 C80 46 76 68 62 88 Z"
+        fill="url(#feather-gold)" fill-opacity="0.24" stroke="url(#feather-gold)" stroke-width="4.5" stroke-linejoin="round"/>
+  <!-- Right feather (Magenta) -->
+  <path d="M70 88 C70 68 80 50 96 42 C94 60 84 78 70 88 Z"
+        fill="url(#feather-magenta)" fill-opacity="0.22" stroke="url(#feather-magenta)" stroke-width="4.5" stroke-linejoin="round"/>
+  <!-- Minimalist quill spine + plug node -->
+  <path d="M46 96 H82" stroke="#111318" stroke-width="5" stroke-linecap="round"/>
+  <circle cx="64" cy="96" r="4" fill="#111318"/>
+</svg>
