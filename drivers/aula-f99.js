@@ -2120,7 +2120,8 @@
         telemetryBar.innerHTML =
           '<span class="mode-readout mono aula-tel-text" style="opacity:0.85;">Device Ready</span>' +
           '<button type="button" class="micro-link aula-knob-btn" title="Toggle F99 Pro Rotary Knob mode (Volume/Office vs RGB/Gaming, cfg[0x1A])">Knob: Vol</button>' +
-          '<button type="button" class="micro-link aula-read-btn" title="Read live config & status from keyboard">↻ Read</button>';
+          '<button type="button" class="micro-link aula-read-btn" title="Read live config & status from keyboard">↻ Read</button>' +
+          '<button type="button" class="micro-link aula-reset-btn" title="Restore F99 Pro to factory default settings (cmd 0x06)">Reset</button>';
         const knobBtn = telemetryBar.querySelector('.aula-knob-btn');
         knobBtn.addEventListener('click', function () {
           const nextMode = driverUiState.telemetry.wheelMode ? 0 : 1;
@@ -2134,6 +2135,17 @@
         readBtn.addEventListener('click', function () {
           if (Lory.drivers && typeof Lory.drivers.sendCustom === 'function') {
             Lory.drivers.sendCustom('readStatus', {});
+          }
+        });
+        const resetBtn = telemetryBar.querySelector('.aula-reset-btn');
+        resetBtn.addEventListener('click', async function () {
+          if (!window.confirm('Restore AULA F99 Pro to factory settings? (Resets lighting mode, palette, debounce, tap, and sleep timer)')) return;
+          stopDynamicStream(false);
+          if (Lory.drivers && typeof Lory.drivers.sendCustom === 'function') {
+            await Lory.drivers.sendCustom('factoryReset', {});
+            setTimeout(function () {
+              Lory.drivers.sendCustom('readStatus', {});
+            }, 900);
           }
         });
         els.rgbRailActions.insertBefore(telemetryBar, els.rgbRailActions.firstChild);

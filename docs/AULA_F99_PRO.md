@@ -30,7 +30,8 @@ Driver file: [`drivers/aula-f99.js`](../drivers/aula-f99.js)
 - **Top-Right Rotary Knob (`K100`, `ledIndex = 108`):** Rendered using Lory's generic 3D circular rotary wheel (`type: "knob"`) with a **Knob: Vol / RGB** toggle in the driver bar (`cfg[0x1A]`).
 - **Auto-Detection & Read-Back:** Reads online status (`0x07`), device model password (`0x05`, identifies F99 Pro), and current 128-byte LED configuration (`0x44`) on connect.
 - **Per-Key Paint (`SetGame 0x02`):** Exact `378`-byte (`27`-packet) 24-bit planar RGB buffer (works with both manual Per-Key Paint and Lory's **Use Wallpaper Colors**).
-- **Hardware Commands (API):** Debounce Stage (`cfg[0x03]`, stages `1–5`), Tap-Hold threshold (`cfg[0x16]`, `0` = OFF or ms threshold), sleep timer presets (`cfg[0x18]`), Win-key lock (`cfg[0x17]`), knob/wheel mode (`cfg[0x1A]`), and factory reset.
+- **Factory Reset UI (`Reset` button, `cmd 0x06`):** Confirmation-protected reset restoring factory defaults (`hw = 11` Neon Stream, Rainbow slot 7, Debounce Stage 2, Tap OFF, Sleep 5 min, default RGB palette; preserves saved `SetGame` per-key map in Flash) and automatically reading back status.
+- **Hardware Commands (API):** Debounce Stage (`cfg[0x03]`, stages `1–5`), Tap-Hold threshold (`cfg[0x16]`, `0` = OFF or ms threshold), sleep timer presets (`cfg[0x18]`), Win-key lock (`cfg[0x17]`), knob/wheel mode (`cfg[0x1A]`), and factory reset (`factoryReset`).
 
 ---
 
