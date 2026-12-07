@@ -699,9 +699,14 @@
       }
       if (ledIdx !== undefined && ledIdx >= 0 && ledIdx < GAME_PLANE_STRIDE) {
         const rgb = parseColor(colorVal, ctx);
-        buf[ledIdx] = Math.round(rgb[0] * scale);
-        buf[GAME_PLANE_STRIDE + ledIdx] = Math.round(rgb[1] * scale);
-        buf[GAME_PLANE_STRIDE * 2 + ledIdx] = Math.round(rgb[2] * scale);
+        // Hardware output boundary: convert sRGB (app state) -> linear PWM (physical SMD LEDs) via gamma 2.2
+        const toLed = (v) => {
+          const n = clamp(v, 0, 255) / 255;
+          return n <= 0 ? 0 : Math.round(Math.pow(n, 2.2) * 255 * scale);
+        };
+        buf[ledIdx] = toLed(rgb[0]);
+        buf[GAME_PLANE_STRIDE + ledIdx] = toLed(rgb[1]);
+        buf[GAME_PLANE_STRIDE * 2 + ledIdx] = toLed(rgb[2]);
       }
     }
     return buf;
