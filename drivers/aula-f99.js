@@ -235,7 +235,8 @@
       speed: hwToSpeed(speedHw),
       colorSlot,
       colorful: colorSlot === 7,
-      debounce: cfg[0x16],
+      debounce: cfg[0x03],          // 0..4 => 1..5 Stage (verified via live GetLED diff)
+      tapSensitivity: cfg[0x16],    // 0 = Tap OFF, >0 = Tap ON + sensitivity (verified via live GetLED diff)
       winLock: cfg[0x17] === 1,
       sleepSec: cfg[0x18] * 30,
       wheelMode: cfg[0x1a],
@@ -401,8 +402,8 @@
     { code: "Backslash", label: "\\", x: 13.5, y: 2.25, w: 1.5, matrix: [2, 13], ledIndex: 80 },
     { code: "LaunchApp2", label: "Calc", x: 17.5, y: 0.0, matrix: [0, 16], ledIndex: 96 },
     { code: "Home", label: "Home", x: 15.25, y: 1.25, matrix: [1, 14], ledIndex: 85 },
-    { code: "Numpad7", label: "Num7", x: 16.25, y: 2.25, matrix: [2, 15], ledIndex: 92 },
-    { code: "Numpad8", label: "Num8", x: 17.25, y: 2.25, matrix: [2, 16], ledIndex: 98 },
+    { code: "Numpad7", label: "Num7", x: 16.5, y: 2.25, matrix: [2, 15], ledIndex: 92 },
+    { code: "Numpad8", label: "Num8", x: 17.5, y: 2.25, matrix: [2, 16], ledIndex: 98 },
     { code: "Numpad9", label: "Num9", x: 18.5, y: 2.25, matrix: [2, 17], ledIndex: 104 },
     { code: "NumpadAdd", label: "Num+", x: 19.5, y: 2.25, h: 2.0, matrix: [2, 18], ledIndex: 110 },
     { code: "CapsLock", label: "Caps", x: 0.0, y: 3.25, w: 1.75, matrix: [3, 0], ledIndex: 3 },
@@ -418,8 +419,8 @@
     { code: "Semicolon", label: ";", x: 10.75, y: 3.25, matrix: [3, 10], ledIndex: 63 },
     { code: "Quote", label: "'", x: 11.75, y: 3.25, matrix: [3, 11], ledIndex: 69 },
     { code: "Enter", label: "Enter", x: 12.75, y: 3.25, w: 2.25, matrix: [3, 13], ledIndex: 81 },
-    { code: "Numpad4", label: "Num4", x: 16.25, y: 3.25, matrix: [3, 15], ledIndex: 93 },
-    { code: "Numpad5", label: "Num5", x: 17.25, y: 3.25, matrix: [3, 16], ledIndex: 99 },
+    { code: "Numpad4", label: "Num4", x: 16.5, y: 3.25, matrix: [3, 15], ledIndex: 93 },
+    { code: "Numpad5", label: "Num5", x: 17.5, y: 3.25, matrix: [3, 16], ledIndex: 99 },
     { code: "Numpad6", label: "Num6", x: 18.5, y: 3.25, matrix: [3, 17], ledIndex: 105 },
     { code: "ShiftLeft", label: "Shift", x: 0.0, y: 4.25, w: 2.25, matrix: [4, 0], ledIndex: 4 },
     { code: "KeyZ", label: "Z", x: 2.25, y: 4.25, matrix: [4, 1], ledIndex: 10 },
@@ -447,11 +448,11 @@
     { code: "ArrowLeft", label: "\u2190", x: 13.0, y: 5.25, matrix: [5, 13], ledIndex: 83 },
     { code: "ArrowDown", label: "\u2193", x: 14.0, y: 5.25, matrix: [5, 14], ledIndex: 89 },
     { code: "ArrowRight", label: "\u2192", x: 15.0, y: 5.25, matrix: [5, 15], ledIndex: 95 },
-    { code: "Numpad0", label: "Num0", x: 16.25, y: 5.25, w: 2.0, matrix: [5, 16], ledIndex: 101 },
+    { code: "Numpad0", label: "Num0", x: 16.5, y: 5.25, w: 2.0, matrix: [5, 16], ledIndex: 101 },
     { code: "NumpadDecimal", label: "Num.", x: 18.5, y: 5.25, matrix: [5, 17], ledIndex: 107 },
-    { code: "NumpadEnter", label: "NumEnt", x: 19.25, y: 4.25, h: 2.0, matrix: [4, 18], ledIndex: 112 },
+    { code: "NumpadEnter", label: "NumEnt", x: 19.5, y: 4.25, h: 2.0, matrix: [4, 18], ledIndex: 112 },
     { code: "PageUp", label: "PgUp", x: 15.25, y: 2.25, matrix: [2, 14], ledIndex: 86 },
-    { code: "AudioVolumeMute", label: "Knob", x: 18.0, y: 0.0, matrix: [0, 18], ledIndex: 108 },
+    { code: "AudioVolumeMute", label: "Knob", type: "knob", x: 19.25, y: -0.05, w: 1.25, h: 1.25, matrix: [0, 18], ledIndex: 108 },
   ];
 
   const AULA_F99_LAYOUT = {
@@ -582,10 +583,11 @@
     const useColorful = opts.colorful !== undefined ? Boolean(opts.colorful) : !mode.supportsColor;
     const colorSlot = useColorful ? 7 : clamp(opts.colorSlot || 0, 0, 6);
 
+    cfg[0x03] = clamp(opts.debounce !== undefined ? opts.debounce : 1, 0, 4) & 0xff; // 0..4 => 1..5 Stage
     cfg[0x09] = isCustom ? 1 : 0;          // Custom / Gaoshou mode flag
     cfg[0x0a] = mode.hw & 0xff;            // Hardware effect ID (0..18, 21)
     cfg[0x0b] = (0x20 + (opts.gameGroup || 0)) & 0xff; // StartGp default = 0x20 (OemDrv.exe @ 0x411C81)
-    cfg[0x16] = (opts.debounce || 0) & 0xff;
+    cfg[0x16] = (opts.tapSensitivity || 0) & 0xff;     // 0 = Tap OFF, >0 = Tap ON + sensitivity
     cfg[0x17] = opts.winLock ? 1 : 0;
     cfg[0x18] = (opts.sleepHw !== undefined ? opts.sleepHw : 10) & 0xff; // Default 300s -> 10
     cfg[0x1a] = (opts.wheelMode || 0) & 0xff;
@@ -669,7 +671,9 @@
   };
 
   function buildPerKeyPayload(customMap, ctx, ledLookup, brightnessPct) {
-    const buf = new Uint8Array(MATRIX_LEN * 3);
+    // Verified from OemDrv.exe @ 0x48F647 (0x17A = 378) & live GetGame (0x42):
+    // exact payload is 126 * 3 = 378 bytes (27 RF packets on wireless), NOT 384 bytes!
+    const buf = new Uint8Array(GAME_PLANE_STRIDE * 3);
     const lookup = ledLookup || F99_LED_LOOKUP;
     const norm =
       typeof brightnessPct === 'number' && !Number.isNaN(brightnessPct)
@@ -981,6 +985,24 @@
 
       encodeRgb(state, ctx) {
         const s = state || {};
+        // Keep keyboard in hw=19 Live RAM mode when a Dynamic mode is active!
+        if (driverUiState.activeDynamicId) {
+          if (driverUiState.activeDynamicId === 'dyn-flash') {
+            const rgb = parseColor(s.primaryColor || s.color || '#00e5ff', ctx);
+            const scale = clamp((s.brightness !== undefined ? s.brightness : 100) / 100, 0, 1);
+            return frame(
+              cmdMap.SET_REAL_DATA,
+              0x02,
+              new Uint8Array([
+                Math.round(rgb[0] * scale),
+                Math.round(rgb[1] * scale),
+                Math.round(rgb[2] * scale),
+              ])
+            );
+          }
+          // Animated dynamic modes (Pulse / Wave / Audio EQ) read live state on every tick
+          return [];
+        }
         // Map Lory wave direction to native directional AULA F99 Pro hardware effects:
         // ltr -> Neon_stream (10), rtl -> Colorful_waterfall (15), diagonal -> Rotating_windmill (14), radial -> Blossoming (16)
         const WAVE_DIR_TO_IDX = { ltr: 10, rtl: 15, diagonal: 14, radial: 16 };
@@ -1044,6 +1066,9 @@
       },
 
       encodePerKey(customMap, ctx) {
+        if (driverUiState.activeDynamicId) {
+          driverUiState.activeDynamicId = null;
+        }
         const liveState =
           typeof globalThis !== 'undefined' &&
           globalThis.Lory &&
@@ -1173,6 +1198,7 @@
                 lastState.debounce = parsed.debounce;
                 lastState.winLock = parsed.winLock;
                 lastState.sleepHw = Math.round(parsed.sleepSec / 30);
+                lastState.wheelMode = parsed.wheelMode;
                 driverUiState.colorfulMode = parsed.colorful;
                 driverUiState.telemetry.online = true;
                 driverUiState.telemetry.hwMode = parsed.mode.name.replace(/_/g, ' ');
@@ -1181,6 +1207,7 @@
                 driverUiState.telemetry.sleepSec = parsed.sleepSec;
                 driverUiState.telemetry.winLock = parsed.winLock;
                 driverUiState.telemetry.debounce = parsed.debounce;
+                driverUiState.telemetry.wheelMode = parsed.wheelMode;
                 notifyTelemetry();
               }
             }
@@ -1278,8 +1305,15 @@
             return sendPackets(pkts, `Set Hardware Mode (${mode.name})`);
           }
           case 'setDebounce': {
-            lastState.debounce = clamp(Number(p.stage !== undefined ? p.stage : p.ms || 0), 0, 255);
-            return sendPackets(frame(cmdMap.SET_LED, 0x00, buildLedCfgPayload(lastState)), 'Set Debounce');
+            // Accepts 1..5 (Stage) or 0..4 (raw): cfg[0x03] = 0..4 (verified via live GetLED diff)
+            const raw = p.stage !== undefined ? Number(p.stage) - 1 : Number(p.raw !== undefined ? p.raw : p.ms || 1);
+            lastState.debounce = clamp(raw, 0, 4);
+            return sendPackets(frame(cmdMap.SET_LED, 0x00, buildLedCfgPayload(lastState)), `Set Debounce (Stage ${lastState.debounce + 1})`);
+          }
+          case 'setTapSensitivity': {
+            // cfg[0x16]: 0 = Tap OFF, 1..255 = Tap ON + sensitivity (verified via live GetLED diff)
+            lastState.tapSensitivity = p.enabled === false ? 0 : clamp(Number(p.sensitivity !== undefined ? p.sensitivity : 100), 0, 255);
+            return sendPackets(frame(cmdMap.SET_LED, 0x00, buildLedCfgPayload(lastState)), `Set Tap (${lastState.tapSensitivity || 'OFF'})`);
           }
           case 'setSleepTime': {
             const sec = Number(p.seconds !== undefined ? p.seconds : 300);
@@ -1348,7 +1382,7 @@
                 waitAck: false,
                 packetDelayMs: 0,
               });
-              if (isWireless && i + 1 < pkts.length) await rfSleep(15);
+              if (isWireless && i + 1 < pkts.length) await rfSleep(4);
             }
             return lastRes;
           }
@@ -1374,7 +1408,7 @@
                   waitAck: false,
                   packetDelayMs: 0,
                 });
-                if (i + 1 < pkts.length) await rfSleep(15);
+                if (i + 1 < pkts.length) await rfSleep(4);
               }
               return lastRes;
             }
@@ -1440,6 +1474,8 @@
     let aulaModeHeader = null;
     let aulaModeStrip = null;
     let aulaDynamicStrip = null;
+    let aulaAudioPatternBar = null;
+    let aulaKnobStyle = null;
     let telemetryBar = null;
     let dynamicTimer = null;
     let dynamicWorker = null;
@@ -1447,6 +1483,8 @@
     let dynamicAudioCtx = null;
     let dynamicAudioStream = null;
     let listenersAttached = false;
+    let activeAudioPattern = 'eq'; // 'eq' (audiobar.txt) | 'bloom' (flower.txt) | 'synth' (happy.txt) | 'stream' (stream_h.txt)
+    let audioIntensity = 1.0;      // 0.3..2.0 sensitivity multiplier over 10-second rolling peak window
 
     function startDynamicTicker(intervalMs, fn) {
       // Inline Web Worker timer avoids Chromium's 1000ms background-tab throttling when user switches to a music tab
@@ -1481,12 +1519,84 @@
       [['NumpadEnter'], ['NumpadAdd'], ['NumpadSubtract']],
     ];
 
+    // 10 concentric center-outward rings from F99Pro/ET/flower.txt (Mid-centered Bloom)
+    const FLOWER_RINGS = [
+      ['KeyO'],
+      ['Digit9', 'Digit0', 'KeyI', 'KeyK', 'KeyL', 'KeyP'],
+      ['F8', 'Digit8', 'KeyU', 'KeyJ', 'KeyM', 'Comma', 'Period', 'Semicolon', 'BracketLeft', 'Minus'],
+      ['F7', 'Digit7', 'KeyY', 'KeyH', 'KeyN', 'Slash', 'Quote', 'BracketRight', 'Equal', 'F9'],
+      ['F6', 'Digit6', 'KeyT', 'KeyG', 'KeyB', 'AltRight'],
+      ['F5', 'Digit5', 'KeyR', 'KeyF', 'KeyV', 'Space', 'Fn', 'ShiftRight', 'Enter', 'Backslash', 'Backspace', 'F10', 'F11'],
+      ['F4', 'Digit4', 'KeyE', 'KeyD', 'KeyC', 'ArrowLeft', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'F12'],
+      ['F3', 'Digit3', 'KeyW', 'KeyS', 'KeyX', 'ArrowDown', 'ArrowRight', 'Numpad1', 'Numpad4', 'Numpad7', 'NumLock', 'Delete', 'Numpad5', 'Numpad8'],
+      ['F2', 'Digit2', 'KeyQ', 'KeyA', 'KeyZ', 'AltLeft', 'Numpad0', 'Numpad2', 'Numpad6', 'Numpad9', 'NumpadDivide', 'ScrollLock', 'Numpad3', 'NumpadMultiply'],
+      ['F1', 'Digit1', 'Escape', 'Backquote', 'Tab', 'CapsLock', 'ShiftLeft', 'ControlLeft', 'MetaLeft', 'NumpadDecimal', 'NumpadEnter', 'NumpadAdd', 'NumpadSubtract', 'LaunchApp2'],
+    ];
+
+    // 3 angled synthesizer zones from F99Pro/ET/happy.txt (Left diagonal, Center upward, Right diagonal)
+    const HAPPY_ZONES = [
+      [
+        ['ControlLeft', 'MetaLeft', 'AltLeft'],
+        ['ShiftLeft', 'AltLeft'],
+        ['CapsLock', 'KeyZ'],
+        ['Tab', 'KeyA', 'KeyX'],
+        ['Backquote', 'Digit1', 'KeyQ', 'KeyS', 'KeyC'],
+        ['Escape', 'Digit2', 'KeyW', 'KeyD', 'KeyV'],
+        ['F1', 'Digit3', 'KeyE', 'KeyF', 'KeyB'],
+      ],
+      [
+        ['Space', 'AltRight', 'Fn'],
+        ['KeyV', 'KeyB', 'KeyN', 'KeyM', 'Comma', 'Period', 'Slash'],
+        ['KeyG', 'KeyH', 'KeyJ', 'KeyK', 'KeyL', 'Semicolon'],
+        ['KeyY', 'KeyU', 'KeyI', 'KeyO'],
+        ['Digit7', 'Digit8', 'Digit9'],
+        ['F6', 'F7'],
+      ],
+      [
+        ['Numpad0', 'NumpadDecimal', 'NumpadEnter'],
+        ['Numpad2', 'Numpad3', 'Numpad6', 'NumpadAdd'],
+        ['NumpadSubtract', 'Numpad9', 'Numpad5', 'Numpad1', 'ArrowRight'],
+        ['NumpadMultiply', 'Numpad8', 'Numpad4', 'ArrowDown'],
+        ['NumpadDivide', 'Numpad7', 'PageDown', 'ArrowUp', 'ArrowLeft'],
+      ],
+    ];
+
+    // 18 horizontal slices left -> right from F99Pro/ET/stream_h.txt
+    const STREAM_H_COLS = [
+      ['Escape', 'Backquote', 'Tab', 'CapsLock', 'ShiftLeft', 'ControlLeft', 'MetaLeft'],
+      ['Digit1', 'KeyQ', 'KeyA', 'KeyZ', 'AltLeft'],
+      ['F1', 'Digit2', 'KeyW', 'KeyS', 'KeyX'],
+      ['F2', 'Digit3', 'KeyE', 'KeyD', 'KeyC'],
+      ['F3', 'Digit4', 'KeyR', 'KeyF', 'KeyV'],
+      ['F4', 'Digit5', 'KeyT', 'KeyG', 'KeyB', 'Space'],
+      ['Digit6', 'KeyY', 'KeyH', 'KeyN'],
+      ['F5', 'Digit7', 'KeyU', 'KeyJ', 'KeyM'],
+      ['F6', 'Digit8', 'KeyI', 'KeyK', 'Comma'],
+      ['F7', 'Digit9', 'KeyO', 'KeyL', 'Period', 'AltRight'],
+      ['F8', 'Digit0', 'KeyP', 'Semicolon', 'Slash', 'Fn'],
+      ['F9', 'Minus', 'BracketLeft', 'Quote', 'F10', 'Equal', 'BracketRight'],
+      ['F11', 'F12', 'Backspace', 'Backslash', 'Enter', 'ShiftRight', 'ArrowLeft'],
+      ['Delete', 'Home', 'PageUp', 'PageDown', 'ArrowUp', 'ArrowDown'],
+      ['ScrollLock', 'NumLock', 'Numpad7', 'Numpad4', 'Numpad1', 'ArrowRight'],
+      ['LaunchApp2', 'NumpadDivide', 'Numpad8', 'Numpad5', 'Numpad2', 'Numpad0'],
+      ['NumpadMultiply', 'Numpad9', 'Numpad6', 'Numpad3', 'NumpadDecimal'],
+      ['NumpadSubtract', 'NumpadAdd', 'NumpadEnter'],
+    ];
+
+    const AUDIO_PATTERNS = [
+      { id: 'eq',     name: 'EQ Bars',      desc: '13-band vertical synthesizer bars (audiobar.txt)' },
+      { id: 'bloom',  name: 'Center Bloom', desc: 'Mid-centered concentric audio rings (flower.txt)' },
+      { id: 'moon',   name: 'Moon Ripples', desc: 'Traveling concentric beat waves radiating from center (Clouds follow the moon style)' },
+      { id: 'synth',  name: 'Tri-Synth',    desc: '3-zone angled synthesizer waves (happy.txt)' },
+      { id: 'stream', name: 'Audio Stream', desc: '18-column horizontal audio pulse stream (stream_h.txt)' },
+    ];
+
     const AULA_DYNAMIC_MODES = [
       { id: 'dyn-pulse',     name: 'Live Pulse',   desc: 'Streams smooth real-time RGB via hw=19 + cmd 0x88 sub=2 (1 packet/frame)' },
       { id: 'dyn-wave',      name: 'Live Wave',    desc: 'Streams 7-band multi-color rainbow wave via hw=19 + cmd 0x88 sub=1' },
       { id: 'dyn-flash',     name: 'Live Color',   desc: 'Streams Backlight Color instantly via hw=19 + cmd 0x88 sub=2 (no flash write)' },
-      { id: 'dyn-audio',     name: 'Mic Audio EQ', desc: '13-band multi-color microphone EQ visualizer via hw=19 + cmd 0x88 sub=1' },
-      { id: 'dyn-tab-audio', name: 'Tab Audio EQ', desc: '13-band multi-color tab/system audio EQ visualizer via getDisplayMedia + sub=1' },
+      { id: 'dyn-audio',     name: 'Mic Audio',    desc: 'Live microphone audio visualizer (switch pattern below: EQ / Bloom / Tri-Synth / Stream)' },
+      { id: 'dyn-tab-audio', name: 'Tab Audio',    desc: 'Live tab/system audio visualizer (switch pattern below: EQ / Bloom / Tri-Synth / Stream)' },
       { id: 'dyn-stop',      name: 'Stop Dynamic', desc: 'Stop real-time streaming & restore onboard lighting' },
     ];
 
@@ -1581,7 +1691,7 @@
         let busy = false;
         const keys = AULA_F99_PRO_KEYS;
         const NUM_BANDS = 7; // 7 color groups * 4B + ~99 keys = ~127B (well under 200B sub=1 cap)
-        startDynamicTicker(220, async function () {
+        startDynamicTicker(75, async function () {
           if (busy || driverUiState.activeDynamicId !== id || !isAulaDriverActive(Lory)) return;
           busy = true;
           try {
@@ -1630,11 +1740,12 @@
               stopDynamicStream(true);
             });
           } else {
+            // Keep autoGainControl enabled for microphones so normal voice/room levels aren't crushed to near-zero
             stream = await navigator.mediaDevices.getUserMedia({
               audio: {
                 echoCancellation: false,
                 noiseSuppression: false,
-                autoGainControl: false,
+                autoGainControl: true,
               },
             });
           }
@@ -1659,8 +1770,34 @@
           const freqData = new Uint8Array(analyser.frequencyBinCount);
           const timeData = new Uint8Array(analyser.fftSize);
           const prevTimeData = new Uint8Array(analyser.fftSize);
-          const bandPeaks = new Float32Array(AUDIOBAR_COLUMNS.length);
-          bandPeaks.fill(45);
+          const isMic = id === 'dyn-audio';
+          const silenceDevThresh = isMic ? 1 : 2;
+          const gateThresh = isMic ? 5 : 12;
+          const minPeakFloor = isMic ? 18 : 40;
+          // 10-second rolling peak history (~180 ticks x 55ms = 10s)
+          const ROLLING_LEN = 180;
+          const totalHistory = new Float32Array(ROLLING_LEN);
+          const bandHistory = Array.from({ length: AUDIOBAR_COLUMNS.length }, () => new Float32Array(ROLLING_LEN));
+          const moonWaves = []; // Active traveling concentric waves { ring: float, hue: number, energy: float }
+          let prevBeatLevel = 0;
+          let histPtr = 0;
+          function pushAndScale(histBuf, val, minPeak) {
+            histBuf[histPtr] = val;
+            let max10s = minPeak;
+            let min10s = val;
+            for (let i = 0; i < ROLLING_LEN; i++) {
+              const v = histBuf[i];
+              if (v > max10s) max10s = v;
+              if (v > 0 && v < min10s) min10s = v;
+            }
+            // Adaptive floor removes constant background loudness so beats actually bounce
+            const floor = isMic ? Math.min(min10s * 0.5, max10s * 0.25) : Math.min(min10s * 0.75, max10s * 0.45);
+            const span = Math.max(isMic ? 8 : 16, max10s - floor);
+            const raw = clamp((val - floor) / span, 0, 1);
+            // Punchy gamma scaled by user Intensity slider (default 1.0)
+            const curved = Math.pow(raw, isMic ? 1.35 : 1.75) * audioIntensity;
+            return clamp(curved, 0, 1);
+          }
           // 6 vertical EQ row hues (bottom -> top): cyan, green, lime, yellow, orange, red
           const ROW_HUES = [185, 130, 85, 52, 25, 0];
           let hueShift = 0;
@@ -1669,8 +1806,8 @@
           let clearedCount = 0;
           let busy = false;
 
-          // Web Worker ticker (200ms cadence + 15ms inter-packet gap matches OEM CDev3632 Sleep(20) and protects 2.4GHz keystrokes)
-          startDynamicTicker(200, async function () {
+          // Web Worker ticker (~18 FPS / 55ms cadence with 4ms inter-packet spacing — smooth & RF-safe)
+          startDynamicTicker(55, async function () {
             if (busy || driverUiState.activeDynamicId !== id || !isAulaDriverActive(Lory)) return;
             busy = true;
             try {
@@ -1684,13 +1821,13 @@
                 prevTimeData[i] = timeData[i];
               }
 
-              // Detect paused tab audio: flat silence (maxDev < 2) OR Chromium frozen capture buffer
-              if (maxDev < 2) {
+              // Detect paused/silent audio: flat silence OR Chromium frozen capture buffer (tab audio only)
+              if (maxDev < silenceDevThresh) {
                 silentTicks++;
               } else {
                 silentTicks = 0;
               }
-              if (identical) {
+              if (!isMic && identical) {
                 frozenTicks++;
               } else {
                 frozenTicks = 0;
@@ -1709,45 +1846,129 @@
                 const snap = Lory.rgb && Lory.rgb.get ? Lory.rgb.get() : {};
                 const brightScale = clamp((snap.brightness !== undefined ? snap.brightness : 100) / 100, 0.1, 1);
                 const baseRgb = parseColor(snap.primaryColor || '#00e5ff');
-                hueShift = (hueShift + 2.0) % 360;
+                hueShift = (hueShift + 2.5) % 360;
 
-                // Bucket active keys by row (0..5) -> max 6 color groups in one sub=1 transfer
-                const rowBuckets = [[], [], [], [], [], []];
-                const numCols = AUDIOBAR_COLUMNS.length;
-                for (let c = 0; c < numCols; c++) {
-                  const binStart = Math.floor(Math.pow(c / numCols, 1.35) * 40);
-                  const binEnd = Math.max(binStart + 1, Math.floor(Math.pow((c + 1) / numCols, 1.35) * 40));
-                  let sum = 0;
-                  for (let b = binStart; b < binEnd && b < freqData.length; b++) sum += freqData[b];
-                  const avg = sum / Math.max(1, binEnd - binStart);
-                  bandPeaks[c] = Math.max(45, bandPeaks[c] * 0.985, avg);
-                  const colRows = AUDIOBAR_COLUMNS[c];
-                  // Noise gate: ignore low-level hum/decay (< 14/255)
-                  const litRows =
-                    avg < 14
-                      ? 0
-                      : Math.min(colRows.length, Math.ceil(Math.pow(clamp((avg - 12) / (bandPeaks[c] - 12), 0, 1), 1.1) * colRows.length));
-                  for (let r = 0; r < litRows; r++) {
-                    const rowKeys = colRows[r];
-                    for (let k = 0; k < rowKeys.length; k++) rowBuckets[r].push(rowKeys[k]);
+                const makeBandColor = (bandIdx, totalBands) => {
+                  if (driverUiState.colorfulMode) {
+                    const hue = (ROW_HUES[bandIdx % ROW_HUES.length] + hueShift * 0.4) % 360;
+                    return hslToHex(hue, 1, 0.5 * brightScale);
                   }
-                }
+                  const intensity = (0.28 + 0.72 * (bandIdx / Math.max(1, totalBands - 1))) * brightScale;
+                  return [
+                    Math.round(baseRgb[0] * intensity),
+                    Math.round(baseRgb[1] * intensity),
+                    Math.round(baseRgb[2] * intensity),
+                  ];
+                };
 
                 const groups = [];
-                for (let r = 0; r < 6; r++) {
-                  if (rowBuckets[r].length === 0) continue;
-                  let color;
-                  if (driverUiState.colorfulMode) {
-                    color = hslToHex((ROW_HUES[r] + hueShift * 0.35) % 360, 1, 0.5 * brightScale);
-                  } else {
-                    const rowIntensity = (0.3 + 0.7 * (r / 5)) * brightScale;
-                    color = [
-                      Math.round(baseRgb[0] * rowIntensity),
-                      Math.round(baseRgb[1] * rowIntensity),
-                      Math.round(baseRgb[2] * rowIntensity),
-                    ];
+                histPtr = (histPtr + 1) % ROLLING_LEN;
+
+                if (activeAudioPattern === 'moon') {
+                  // Traveling concentric beat waves ("Clouds follow the moon" style on flower.txt rings)
+                  let totalSum = 0;
+                  for (let b = 0; b < 24 && b < freqData.length; b++) totalSum += freqData[b];
+                  const avg = totalSum / 24;
+                  const level = avg < gateThresh ? 0 : pushAndScale(totalHistory, avg, minPeakFloor);
+                  // Spawn a new wave on beat rise (or steady pulse if no waves active)
+                  if ((level > 0.25 && level - prevBeatLevel > 0.08) || (level > 0.15 && moonWaves.length === 0)) {
+                    moonWaves.push({ ring: 0, hue: (hueShift + level * 140) % 360, energy: clamp(level, 0.35, 1) });
+                    if (moonWaves.length > 4) moonWaves.shift();
                   }
-                  groups.push({ color, keys: rowBuckets[r] });
+                  prevBeatLevel = level;
+                  // Advance existing waves outward and render up to 4 active wave rings (compact 3-5 RF packets!)
+                  for (let w = moonWaves.length - 1; w >= 0; w--) {
+                    const wave = moonWaves[w];
+                    const rIdx = Math.floor(wave.ring);
+                    if (rIdx >= FLOWER_RINGS.length) {
+                      moonWaves.splice(w, 1);
+                      continue;
+                    }
+                    const fade = Math.max(0.25, 1 - rIdx / (FLOWER_RINGS.length + 1)) * wave.energy * brightScale;
+                    const waveColor = driverUiState.colorfulMode
+                      ? hslToHex((wave.hue + rIdx * 18) % 360, 1, 0.5 * fade)
+                      : [
+                          Math.round(baseRgb[0] * fade),
+                          Math.round(baseRgb[1] * fade),
+                          Math.round(baseRgb[2] * fade),
+                        ];
+                    groups.push({ color: waveColor, keys: FLOWER_RINGS[rIdx] });
+                    wave.ring += 0.65;
+                  }
+                } else if (activeAudioPattern === 'bloom') {
+                  // Mid-centered concentric audio rings (F99Pro/ET/flower.txt — 10 rings packed into 5 color bands)
+                  let totalSum = 0;
+                  for (let b = 0; b < 32 && b < freqData.length; b++) totalSum += freqData[b];
+                  const avg = totalSum / 32;
+                  const level = avg < gateThresh ? 0 : pushAndScale(totalHistory, avg, minPeakFloor);
+                  const litRings = level <= 0.04 ? 0 : Math.min(FLOWER_RINGS.length, Math.round(level * FLOWER_RINGS.length));
+                  const bandBuckets = [[], [], [], [], []];
+                  for (let r = 0; r < litRings; r++) {
+                    const bIdx = Math.min(4, Math.floor(r / 2));
+                    const rKeys = FLOWER_RINGS[r];
+                    for (let k = 0; k < rKeys.length; k++) bandBuckets[bIdx].push(rKeys[k]);
+                  }
+                  for (let b = 0; b < 5; b++) {
+                    if (bandBuckets[b].length) groups.push({ color: makeBandColor(b, 5), keys: bandBuckets[b] });
+                  }
+                } else if (activeAudioPattern === 'synth') {
+                  // 3-zone angled synthesizer waves (F99Pro/ET/happy.txt — Bass left, Mids center, Treble right)
+                  const zoneBins = [[0, 6], [6, 18], [18, 40]];
+                  const rowBuckets = [[], [], [], [], [], [], []];
+                  for (let z = 0; z < 3; z++) {
+                    let sum = 0;
+                    const sBin = zoneBins[z][0], eBin = zoneBins[z][1];
+                    for (let b = sBin; b < eBin && b < freqData.length; b++) sum += freqData[b];
+                    const avg = sum / Math.max(1, eBin - sBin);
+                    const zoneLayers = HAPPY_ZONES[z];
+                    const level = avg < gateThresh ? 0 : pushAndScale(bandHistory[z], avg, minPeakFloor);
+                    const lit = level <= 0.04 ? 0 : Math.min(zoneLayers.length, Math.round(level * zoneLayers.length));
+                    for (let l = 0; l < lit; l++) {
+                      const lKeys = zoneLayers[l];
+                      for (let k = 0; k < lKeys.length; k++) rowBuckets[Math.min(5, l)].push(lKeys[k]);
+                    }
+                  }
+                  for (let r = 0; r < 6; r++) {
+                    if (rowBuckets[r].length) groups.push({ color: makeBandColor(r, 6), keys: rowBuckets[r] });
+                  }
+                } else if (activeAudioPattern === 'stream') {
+                  // 18-column horizontal audio pulse stream (F99Pro/ET/stream_h.txt — 6 horizontal color bands)
+                  const numSlices = STREAM_H_COLS.length;
+                  let totalSum = 0;
+                  for (let b = 0; b < 32 && b < freqData.length; b++) totalSum += freqData[b];
+                  const avg = totalSum / 32;
+                  const level = avg < gateThresh ? 0 : pushAndScale(totalHistory, avg, minPeakFloor);
+                  const litSlices = level <= 0.04 ? 0 : Math.min(numSlices, Math.round(level * numSlices));
+                  const bandBuckets = [[], [], [], [], [], []];
+                  for (let sIdx = 0; sIdx < litSlices; sIdx++) {
+                    const bIdx = Math.min(5, Math.floor((sIdx / numSlices) * 6));
+                    const sKeys = STREAM_H_COLS[sIdx];
+                    for (let k = 0; k < sKeys.length; k++) bandBuckets[bIdx].push(sKeys[k]);
+                  }
+                  for (let b = 0; b < 6; b++) {
+                    if (bandBuckets[b].length) groups.push({ color: makeBandColor(b, 6), keys: bandBuckets[b] });
+                  }
+                } else {
+                  // Default: 13-band vertical EQ bars (F99Pro/ET/audiobar.txt — max 6 row color groups)
+                  const rowBuckets = [[], [], [], [], [], []];
+                  const numCols = AUDIOBAR_COLUMNS.length;
+                  for (let c = 0; c < numCols; c++) {
+                    const binStart = Math.floor(Math.pow(c / numCols, 1.35) * 40);
+                    const binEnd = Math.max(binStart + 1, Math.floor(Math.pow((c + 1) / numCols, 1.35) * 40));
+                    let sum = 0;
+                    for (let b = binStart; b < binEnd && b < freqData.length; b++) sum += freqData[b];
+                    const avg = sum / Math.max(1, binEnd - binStart);
+                    const colRows = AUDIOBAR_COLUMNS[c];
+                    const level = avg < gateThresh ? 0 : pushAndScale(bandHistory[c], avg, minPeakFloor);
+                    const litRows = level <= 0.04 ? 0 : Math.min(colRows.length, Math.round(level * colRows.length));
+                    for (let r = 0; r < litRows; r++) {
+                      const rowKeys = colRows[r];
+                      for (let k = 0; k < rowKeys.length; k++) rowBuckets[r].push(rowKeys[k]);
+                    }
+                  }
+                  for (let r = 0; r < 6; r++) {
+                    if (rowBuckets[r].length) groups.push({ color: makeBandColor(r, 6), keys: rowBuckets[r] });
+                  }
                 }
 
                 if (groups.length === 0) {
@@ -1785,6 +2006,7 @@
       }
       setVisible(aulaModeStrip, !isDynamic);
       setVisible(aulaDynamicStrip, isDynamic);
+      if (aulaAudioPatternBar) setVisible(aulaAudioPatternBar, isDynamic);
       syncDirectionVisibility();
     }
 
@@ -1897,7 +2119,17 @@
         telemetryBar.style.cssText = 'display:inline-flex;align-items:center;gap:6px;margin-right:6px;';
         telemetryBar.innerHTML =
           '<span class="mode-readout mono aula-tel-text" style="opacity:0.85;">Device Ready</span>' +
+          '<button type="button" class="micro-link aula-knob-btn" title="Toggle F99 Pro Rotary Knob mode (Volume/Office vs RGB/Gaming, cfg[0x1A])">Knob: Vol</button>' +
           '<button type="button" class="micro-link aula-read-btn" title="Read live config & status from keyboard">↻ Read</button>';
+        const knobBtn = telemetryBar.querySelector('.aula-knob-btn');
+        knobBtn.addEventListener('click', function () {
+          const nextMode = driverUiState.telemetry.wheelMode ? 0 : 1;
+          driverUiState.telemetry.wheelMode = nextMode;
+          knobBtn.textContent = nextMode ? 'Knob: RGB' : 'Knob: Vol';
+          if (Lory.drivers && typeof Lory.drivers.sendCustom === 'function') {
+            Lory.drivers.sendCustom('setWheelMode', { mode: nextMode });
+          }
+        });
         const readBtn = telemetryBar.querySelector('.aula-read-btn');
         readBtn.addEventListener('click', function () {
           if (Lory.drivers && typeof Lory.drivers.sendCustom === 'function') {
@@ -2007,6 +2239,47 @@
 
         els.zoneModes.appendChild(aulaDynamicStrip);
         syncDynamicCards();
+
+        aulaAudioPatternBar = document.createElement('div');
+        aulaAudioPatternBar.dataset.aulaF99Ui = '1';
+        aulaAudioPatternBar.style.cssText = 'display:flex;align-items:center;gap:6px;margin-top:6px;flex-wrap:wrap;';
+        aulaAudioPatternBar.innerHTML = '<span class="micro-label" style="margin-right:2px;">AUDIO PATTERN</span>';
+        const patSeg = document.createElement('div');
+        patSeg.className = 'micro-seg';
+        for (let i = 0; i < AUDIO_PATTERNS.length; i++) {
+          const ap = AUDIO_PATTERNS[i];
+          const pBtn = document.createElement('button');
+          pBtn.type = 'button';
+          pBtn.className = 'seg-btn' + (ap.id === activeAudioPattern ? ' active' : '');
+          pBtn.dataset.audioPattern = ap.id;
+          pBtn.textContent = ap.name;
+          pBtn.title = ap.desc;
+          pBtn.addEventListener('click', function () {
+            activeAudioPattern = ap.id;
+            const all = patSeg.querySelectorAll('.seg-btn');
+            for (let j = 0; j < all.length; j++) {
+              all[j].classList.toggle('active', all[j].dataset.audioPattern === activeAudioPattern);
+            }
+          });
+          patSeg.appendChild(pBtn);
+        }
+        aulaAudioPatternBar.appendChild(patSeg);
+
+        const intWrap = document.createElement('label');
+        intWrap.style.cssText = 'display:inline-flex;align-items:center;gap:6px;margin-left:6px;';
+        intWrap.innerHTML =
+          '<span class="micro-label">INTENSITY</span>' +
+          '<input type="range" min="0.3" max="2.0" step="0.1" value="' + audioIntensity.toFixed(1) + '" style="width:76px;accent-color:var(--accent-actuate);" />' +
+          '<span class="mono" style="font-size:10.5px;min-width:28px;opacity:0.85;">' + Math.round(audioIntensity * 100) + '%</span>';
+        const intInput = intWrap.querySelector('input');
+        const intVal = intWrap.querySelector('.mono');
+        intInput.addEventListener('input', function () {
+          audioIntensity = clamp(parseFloat(intInput.value) || 1.0, 0.3, 2.0);
+          intVal.textContent = Math.round(audioIntensity * 100) + '%';
+        });
+        aulaAudioPatternBar.appendChild(intWrap);
+
+        els.zoneModes.appendChild(aulaAudioPatternBar);
       }
 
       syncModeTabUi();
@@ -2072,6 +2345,14 @@
       if (aulaDynamicStrip) {
         aulaDynamicStrip.remove();
         aulaDynamicStrip = null;
+      }
+      if (aulaAudioPatternBar) {
+        aulaAudioPatternBar.remove();
+        aulaAudioPatternBar = null;
+      }
+      if (aulaKnobStyle) {
+        aulaKnobStyle.remove();
+        aulaKnobStyle = null;
       }
       const zoneModes = document.querySelector('#tab-rgb .zone-modes');
       const origLabel = zoneModes ? zoneModes.querySelector(':scope > .micro-label') : null;

@@ -16,12 +16,21 @@ Driver file: [`drivers/aula-f99.js`](../drivers/aula-f99.js)
 
 ### Real-Time RAM Streaming (Dynamic Tab)
 - **Live Solid Color & Live Pulse:** Instant whole-keyboard RAM color updates (`hw = 19` + `cmd 0x88, sub = 2`, 1 RF packet/frame, zero Flash wear).
-- **Multi-Color Sparse Streaming:** Per-key multi-color live frames (`cmd 0x88, sub = 1`, up to 200 bytes) used for **Live Wave** and **13-band Mic / Tab Audio EQ**.
+- **Multi-Color Sparse Streaming (`cmd 0x88, sub = 1`, `<= 200` bytes, ~18 FPS with 4 ms RF pacing):**
+  - **Live Wave:** 7-band rainbow wave across the board.
+  - **5 Audio Visualizer Patterns** (with **10-second rolling peak** auto-gain + live **Intensity** slider, usable with both **Mic Audio** and **Tab Audio**):
+    - **EQ Bars** (`audiobar.txt` — 13-band vertical synthesizer columns)
+    - **Center Bloom** (`flower.txt` — 10 mid-centered concentric rings radiating outward)
+    - **Moon Ripples** (*Clouds follow the moon* style traveling concentric beat waves across `flower.txt` rings)
+    - **Tri-Synth** (`happy.txt` — 3 angled bass/mid/treble synthesizer wave zones)
+    - **Audio Stream** (`stream_h.txt` — 18-column horizontal audio pulse stream)
 - **Clean Onboard Restore:** Exiting Dynamic mode restores the previous onboard hardware lighting mode.
 
-### Device Telemetry & Settings
+### F99 Pro Rotary Knob & Device Settings
+- **Top-Right Rotary Knob (`K100`, `ledIndex = 108`):** Rendered using Lory's generic 3D circular rotary wheel (`type: "knob"`) with a **Knob: Vol / RGB** toggle in the driver bar (`cfg[0x1A]`).
 - **Auto-Detection & Read-Back:** Reads online status (`0x07`), device model password (`0x05`, identifies F99 Pro), and current 128-byte LED configuration (`0x44`) on connect.
-- **Hardware Commands (API):** Debounce, sleep timer presets, Win-key lock, knob/wheel mode, and factory reset.
+- **Per-Key Paint (`SetGame 0x02`):** Exact `378`-byte (`27`-packet) 24-bit planar RGB buffer (works with both manual Per-Key Paint and Lory's **Use Wallpaper Colors**).
+- **Hardware Commands (API):** Debounce Stage (`cfg[0x03]`, stages `1–5`), Tap-Hold threshold (`cfg[0x16]`, `0` = OFF or ms threshold), sleep timer presets (`cfg[0x18]`), Win-key lock (`cfg[0x17]`), knob/wheel mode (`cfg[0x1A]`), and factory reset.
 
 ---
 
